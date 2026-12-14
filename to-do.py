@@ -2,20 +2,49 @@ import tkinter as tk
 from tkinter import simpledialog
 from datetime import datetime
 
-# --- Color Palette ---
-BG_TOPBAR = "#F3F2F1"
-BG_SIDEBAR = "#F3F2F1"
-BG_MAIN = "#FAF9F8"
-BG_PANEL = "#FFFFFF"
-BG_CARD = "#FFFFFF"
-BG_ACTIVE = "#E5E9F2"
-BG_SELECTED_CARD = "#F0F5FC"
-BORDER_COLOR = "#E5E5E5"
-ACCENT_BLUE = "#2564CF"
-STAR_GOLD = "#F2B705"
-TEXT_PRIMARY = "#292827"
-TEXT_MUTED = "#605E5C"
-DANGER_RED = "#C50F1F"
+# --- Color Palettes (Google Material 3 Dark & Light) ---
+THEMES = {
+    "dark": {
+        "BG_TOPBAR": "#1E1F20",
+        "BG_SIDEBAR": "#1E1F20",
+        "BG_MAIN": "#131314",
+        "BG_PANEL": "#1E1F20",
+        "BG_CARD": "#282A2C",
+        "BG_INPUT": "#282A2C",
+        "BG_ACTIVE": "#004A77",
+        "BG_SELECTED_CARD": "#233044",
+        "BORDER_COLOR": "#3C4043",
+        "ACCENT_BLUE": "#8AB4F8",
+        "BTN_BG": "#8AB4F8",
+        "BTN_FG": "#062E6F",
+        "BTN_ACTIVE": "#AECBFA",
+        "STAR_GOLD": "#FDD663",
+        "TEXT_PRIMARY": "#E3E3E3",
+        "TEXT_MUTED": "#9AA0A6",
+        "DANGER_RED": "#F28B82",
+        "TOGGLE_TEXT": "☀  Light",
+    },
+    "light": {
+        "BG_TOPBAR": "#F3F2F1",
+        "BG_SIDEBAR": "#F3F2F1",
+        "BG_MAIN": "#FAF9F8",
+        "BG_PANEL": "#FFFFFF",
+        "BG_CARD": "#FFFFFF",
+        "BG_INPUT": "#FFFFFF",
+        "BG_ACTIVE": "#E5E9F2",
+        "BG_SELECTED_CARD": "#F0F5FC",
+        "BORDER_COLOR": "#E5E5E5",
+        "ACCENT_BLUE": "#2564CF",
+        "BTN_BG": "#2564CF",
+        "BTN_FG": "#FFFFFF",
+        "BTN_ACTIVE": "#1E4FA3",
+        "STAR_GOLD": "#F2B705",
+        "TEXT_PRIMARY": "#292827",
+        "TEXT_MUTED": "#605E5C",
+        "DANGER_RED": "#C50F1F",
+        "TOGGLE_TEXT": "🌙  Dark",
+    },
+}
 
 
 class TodoApp:
@@ -24,7 +53,9 @@ class TodoApp:
         self.root.title("To Do")
         self.root.geometry("1180x700")
         self.root.minsize(960, 580)
-        self.root.configure(bg=BG_MAIN)
+
+        self.theme_name = "dark"
+        self.c = THEMES[self.theme_name]
 
         self.current_view = "My Day"
         self.search_query = ""
@@ -36,47 +67,81 @@ class TodoApp:
         self.next_id = 1
         self.selected_task = None
 
+        self._build_ui()
+
+    def _build_ui(self):
+        self.root.configure(bg=self.c["BG_MAIN"])
         self._build_topbar()
         self._build_body()
         self.refresh_all()
+
+    def toggle_theme(self):
+        self.theme_name = "light" if self.theme_name == "dark" else "dark"
+        self.c = THEMES[self.theme_name]
+        for widget in self.root.winfo_children():
+            widget.destroy()
+        self._build_ui()
 
     # ==========================================================
     # 1. TOP BAR
     # ==========================================================
     def _build_topbar(self):
-        topbar = tk.Frame(self.root, bg=BG_TOPBAR, height=48, highlightbackground=BORDER_COLOR, highlightthickness=1)
+        c = self.c
+        topbar = tk.Frame(
+            self.root, bg=c["BG_TOPBAR"], height=48, highlightbackground=c["BORDER_COLOR"], highlightthickness=1
+        )
         topbar.pack(side=tk.TOP, fill=tk.X)
         topbar.pack_propagate(False)
 
         # Left Brand
-        brand = tk.Frame(topbar, bg=BG_TOPBAR)
+        brand = tk.Frame(topbar, bg=c["BG_TOPBAR"])
         brand.pack(side=tk.LEFT, padx=16)
-        tk.Label(brand, text="✔", font=("Segoe UI", 12, "bold"), bg=BG_TOPBAR, fg=ACCENT_BLUE).pack(side=tk.LEFT)
-        tk.Label(brand, text=" To Do", font=("Segoe UI", 11, "bold"), bg=BG_TOPBAR, fg=TEXT_PRIMARY).pack(side=tk.LEFT)
+        tk.Label(brand, text="✔", font=("Segoe UI", 12, "bold"), bg=c["BG_TOPBAR"], fg=c["ACCENT_BLUE"]).pack(side=tk.LEFT)
+        tk.Label(brand, text=" To Do", font=("Segoe UI", 11, "bold"), bg=c["BG_TOPBAR"], fg=c["TEXT_PRIMARY"]).pack(side=tk.LEFT)
 
         # Center Search Box
-        search_wrap = tk.Frame(topbar, bg=BG_CARD, highlightbackground=BORDER_COLOR, highlightthickness=1)
+        search_wrap = tk.Frame(topbar, bg=c["BG_INPUT"], highlightbackground=c["BORDER_COLOR"], highlightthickness=1)
         search_wrap.place(relx=0.5, rely=0.5, anchor="center", width=360, height=30)
 
-        tk.Label(search_wrap, text="🔍", font=("Segoe UI", 9), bg=BG_CARD, fg=TEXT_MUTED, padx=8).pack(side=tk.LEFT)
-        self.top_search_var = tk.StringVar()
+        tk.Label(search_wrap, text="🔍", font=("Segoe UI", 9), bg=c["BG_INPUT"], fg=c["TEXT_MUTED"], padx=8).pack(side=tk.LEFT)
+        self.top_search_var = tk.StringVar(value=self.search_query)
         self.top_search_var.trace_add("write", lambda *_: self._on_search(self.top_search_var.get()))
         self.top_search = tk.Entry(
             search_wrap,
             textvariable=self.top_search_var,
             font=("Segoe UI", 10),
-            bg=BG_CARD,
-            fg=TEXT_PRIMARY,
+            bg=c["BG_INPUT"],
+            fg=c["TEXT_PRIMARY"],
+            insertbackground=c["ACCENT_BLUE"],
             bd=0,
             relief=tk.FLAT,
         )
         self.top_search.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 8))
 
+        # Right Theme Toggle Button
+        toggle_btn = tk.Button(
+            topbar,
+            text=c["TOGGLE_TEXT"],
+            font=("Segoe UI", 9, "bold"),
+            bg=c["BG_CARD"],
+            fg=c["TEXT_PRIMARY"],
+            activebackground=c["BG_ACTIVE"],
+            activeforeground=c["TEXT_PRIMARY"],
+            bd=0,
+            highlightbackground=c["BORDER_COLOR"],
+            highlightthickness=1,
+            padx=12,
+            pady=4,
+            cursor="hand2",
+            command=self.toggle_theme,
+        )
+        toggle_btn.pack(side=tk.RIGHT, padx=16)
+
     # ==========================================================
     # 2. THREE-PANE BODY
     # ==========================================================
     def _build_body(self):
-        self.body = tk.Frame(self.root, bg=BG_MAIN)
+        self.body = tk.Frame(self.root, bg=self.c["BG_MAIN"])
         self.body.pack(fill=tk.BOTH, expand=True)
 
         self._build_sidebar()
@@ -85,28 +150,31 @@ class TodoApp:
 
     # --- LEFT SIDEBAR ---
     def _build_sidebar(self):
-        self.sidebar = tk.Frame(self.body, bg=BG_SIDEBAR, width=240, highlightbackground=BORDER_COLOR, highlightthickness=1)
+        c = self.c
+        self.sidebar = tk.Frame(
+            self.body, bg=c["BG_SIDEBAR"], width=240, highlightbackground=c["BORDER_COLOR"], highlightthickness=1
+        )
         self.sidebar.pack(side=tk.LEFT, fill=tk.Y)
         self.sidebar.pack_propagate(False)
 
         # Smart Lists Container
-        self.smart_nav_frame = tk.Frame(self.sidebar, bg=BG_SIDEBAR)
+        self.smart_nav_frame = tk.Frame(self.sidebar, bg=c["BG_SIDEBAR"])
         self.smart_nav_frame.pack(fill=tk.X, pady=(6, 4))
 
         # Divider
-        tk.Frame(self.sidebar, bg=BORDER_COLOR, height=1).pack(fill=tk.X, padx=14, pady=8)
+        tk.Frame(self.sidebar, bg=c["BORDER_COLOR"], height=1).pack(fill=tk.X, padx=14, pady=8)
 
         # Custom Lists Header
         tk.Label(
             self.sidebar,
             text="Lists",
             font=("Segoe UI", 9, "bold"),
-            bg=BG_SIDEBAR,
-            fg=TEXT_MUTED,
+            bg=c["BG_SIDEBAR"],
+            fg=c["TEXT_MUTED"],
             anchor="w",
         ).pack(fill=tk.X, padx=16, pady=(0, 4))
 
-        self.custom_nav_frame = tk.Frame(self.sidebar, bg=BG_SIDEBAR)
+        self.custom_nav_frame = tk.Frame(self.sidebar, bg=c["BG_SIDEBAR"])
         self.custom_nav_frame.pack(fill=tk.BOTH, expand=True)
 
         # Bottom "+ New list" Button
@@ -114,8 +182,8 @@ class TodoApp:
             self.sidebar,
             text="  +   New list",
             font=("Segoe UI", 10),
-            bg=BG_SIDEBAR,
-            fg=ACCENT_BLUE,
+            bg=c["BG_SIDEBAR"],
+            fg=c["ACCENT_BLUE"],
             anchor="w",
             cursor="hand2",
             pady=12,
@@ -143,16 +211,17 @@ class TodoApp:
             self._create_nav_item(self.custom_nav_frame, lst, "☰", self._count_for_view(lst))
 
     def _create_nav_item(self, parent, name, icon, count):
+        c = self.c
         is_active = self.current_view == name
-        bg = BG_ACTIVE if is_active else BG_SIDEBAR
-        fg = ACCENT_BLUE if is_active else TEXT_PRIMARY
+        bg = c["BG_ACTIVE"] if is_active else c["BG_SIDEBAR"]
+        fg = c["ACCENT_BLUE"] if is_active else c["TEXT_PRIMARY"]
         weight = "bold" if is_active else "normal"
 
         row = tk.Frame(parent, bg=bg, cursor="hand2")
         row.pack(fill=tk.X, padx=6, pady=1)
 
         # Blue left indicator bar for active view
-        bar = tk.Frame(row, bg=ACCENT_BLUE if is_active else bg, width=3)
+        bar = tk.Frame(row, bg=c["ACCENT_BLUE"] if is_active else bg, width=3)
         bar.pack(side=tk.LEFT, fill=tk.Y, pady=4)
 
         lbl = tk.Label(
@@ -171,7 +240,7 @@ class TodoApp:
             text=str(count) if count > 0 else "",
             font=("Segoe UI", 9),
             bg=bg,
-            fg=TEXT_MUTED,
+            fg=c["TEXT_MUTED"],
             padx=10,
         )
         cnt.pack(side=tk.RIGHT)
@@ -181,32 +250,33 @@ class TodoApp:
 
     # --- CENTER MAIN AREA ---
     def _build_center_area(self):
-        self.center = tk.Frame(self.body, bg=BG_MAIN)
+        c = self.c
+        self.center = tk.Frame(self.body, bg=c["BG_MAIN"])
         self.center.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
         # Header Row
-        header = tk.Frame(self.center, bg=BG_MAIN)
+        header = tk.Frame(self.center, bg=c["BG_MAIN"])
         header.pack(fill=tk.X, padx=26, pady=(20, 12))
 
-        left_head = tk.Frame(header, bg=BG_MAIN)
+        left_head = tk.Frame(header, bg=c["BG_MAIN"])
         left_head.pack(side=tk.LEFT)
 
         self.view_title = tk.Label(
             left_head,
-            text="My Day",
+            text=self.current_view,
             font=("Segoe UI", 20, "bold"),
-            bg=BG_MAIN,
-            fg=ACCENT_BLUE,
+            bg=c["BG_MAIN"],
+            fg=c["ACCENT_BLUE"],
             anchor="w",
         )
         self.view_title.pack(anchor="w")
 
         self.date_label = tk.Label(
             left_head,
-            text=datetime.now().strftime("%A, %B %d"),
+            text=datetime.now().strftime("%A, %B %d") if self.current_view == "My Day" else "",
             font=("Segoe UI", 10),
-            bg=BG_MAIN,
-            fg=TEXT_MUTED,
+            bg=c["BG_MAIN"],
+            fg=c["TEXT_MUTED"],
             anchor="w",
         )
         self.date_label.pack(anchor="w")
@@ -216,8 +286,8 @@ class TodoApp:
             header,
             text="⇅ Sort",
             font=("Segoe UI", 10),
-            bg=BG_MAIN,
-            fg=TEXT_MUTED,
+            bg=c["BG_MAIN"],
+            fg=c["TEXT_MUTED"],
             cursor="hand2",
             padx=10,
             pady=4,
@@ -226,20 +296,20 @@ class TodoApp:
         sort_btn.bind("<Button-1>", lambda e: self.toggle_sort())
 
         # Add Task Card
-        input_card = tk.Frame(self.center, bg=BG_CARD, highlightbackground=BORDER_COLOR, highlightthickness=1)
+        input_card = tk.Frame(self.center, bg=c["BG_INPUT"], highlightbackground=c["BORDER_COLOR"], highlightthickness=1)
         input_card.pack(fill=tk.X, padx=26, pady=(0, 14))
 
-        tk.Label(input_card, text="⊕", font=("Segoe UI", 14), bg=BG_CARD, fg=ACCENT_BLUE, padx=12).pack(side=tk.LEFT)
+        tk.Label(input_card, text="⊕", font=("Segoe UI", 14), bg=c["BG_INPUT"], fg=c["ACCENT_BLUE"], padx=12).pack(side=tk.LEFT)
 
         self.placeholder = "Add a task"
         self.task_entry = tk.Entry(
             input_card,
             font=("Segoe UI", 10),
-            bg=BG_CARD,
-            fg=TEXT_MUTED,
+            bg=c["BG_INPUT"],
+            fg=c["TEXT_MUTED"],
             bd=0,
             relief=tk.FLAT,
-            insertbackground=ACCENT_BLUE,
+            insertbackground=c["ACCENT_BLUE"],
         )
         self.task_entry.insert(0, self.placeholder)
         self.task_entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=11)
@@ -251,10 +321,10 @@ class TodoApp:
             input_card,
             text="Add",
             font=("Segoe UI", 9, "bold"),
-            bg=ACCENT_BLUE,
-            fg="#FFFFFF",
-            activebackground="#1E4FA3",
-            activeforeground="#FFFFFF",
+            bg=c["BTN_BG"],
+            fg=c["BTN_FG"],
+            activebackground=c["BTN_ACTIVE"],
+            activeforeground=c["BTN_FG"],
             bd=0,
             padx=14,
             pady=5,
@@ -264,12 +334,12 @@ class TodoApp:
         add_btn.pack(side=tk.RIGHT, padx=10, pady=6)
 
         # Scrollable Task List
-        list_wrap = tk.Frame(self.center, bg=BG_MAIN)
+        list_wrap = tk.Frame(self.center, bg=c["BG_MAIN"])
         list_wrap.pack(fill=tk.BOTH, expand=True, padx=26, pady=(0, 16))
 
-        self.canvas = tk.Canvas(list_wrap, bg=BG_MAIN, highlightthickness=0)
+        self.canvas = tk.Canvas(list_wrap, bg=c["BG_MAIN"], highlightthickness=0)
         self.scrollbar = tk.Scrollbar(list_wrap, orient="vertical", command=self.canvas.yview)
-        self.task_container = tk.Frame(self.canvas, bg=BG_MAIN)
+        self.task_container = tk.Frame(self.canvas, bg=c["BG_MAIN"])
 
         self.task_container.bind(
             "<Configure>", lambda e: self.canvas.configure(scrollregion=self.canvas.bbox("all"))
@@ -284,13 +354,15 @@ class TodoApp:
 
     # --- RIGHT DETAILS PANEL ---
     def _build_details_panel(self):
+        c = self.c
         self.details = tk.Frame(
-            self.body, bg=BG_PANEL, width=320, highlightbackground=BORDER_COLOR, highlightthickness=1
+            self.body, bg=c["BG_PANEL"], width=320, highlightbackground=c["BORDER_COLOR"], highlightthickness=1
         )
         self.details.pack(side=tk.RIGHT, fill=tk.Y)
         self.details.pack_propagate(False)
 
     def _render_details_panel(self):
+        c = self.c
         for w in self.details.winfo_children():
             w.destroy()
 
@@ -300,21 +372,21 @@ class TodoApp:
                 self.details,
                 text="Select a task to view details",
                 font=("Segoe UI", 10),
-                bg=BG_PANEL,
-                fg=TEXT_MUTED,
+                bg=c["BG_PANEL"],
+                fg=c["TEXT_MUTED"],
             ).pack(expand=True)
             return
 
         # Top Task Title Row
-        top = tk.Frame(self.details, bg=BG_PANEL)
+        top = tk.Frame(self.details, bg=c["BG_PANEL"])
         top.pack(fill=tk.X, padx=18, pady=(20, 10))
 
         chk = tk.Label(
             top,
             text="✔" if task["done"] else "○",
             font=("Segoe UI", 13, "bold"),
-            bg=BG_PANEL,
-            fg=ACCENT_BLUE if task["done"] else TEXT_MUTED,
+            bg=c["BG_PANEL"],
+            fg=c["ACCENT_BLUE"] if task["done"] else c["TEXT_MUTED"],
             cursor="hand2",
         )
         chk.pack(side=tk.LEFT, anchor="n", padx=(0, 10))
@@ -325,27 +397,27 @@ class TodoApp:
             top,
             text=task["text"],
             font=title_font,
-            bg=BG_PANEL,
-            fg=TEXT_MUTED if task["done"] else TEXT_PRIMARY,
+            bg=c["BG_PANEL"],
+            fg=c["TEXT_MUTED"] if task["done"] else c["TEXT_PRIMARY"],
             wraplength=235,
             justify="left",
             anchor="w",
         ).pack(side=tk.LEFT, fill=tk.X, expand=True)
 
         # Steps (Subtasks)
-        steps_frame = tk.Frame(self.details, bg=BG_PANEL)
+        steps_frame = tk.Frame(self.details, bg=c["BG_PANEL"])
         steps_frame.pack(fill=tk.X, padx=18, pady=(4, 8))
 
         for step in task["steps"]:
-            s_row = tk.Frame(steps_frame, bg=BG_PANEL)
+            s_row = tk.Frame(steps_frame, bg=c["BG_PANEL"])
             s_row.pack(fill=tk.X, pady=3)
 
             s_chk = tk.Label(
                 s_row,
                 text="✔" if step["done"] else "○",
                 font=("Segoe UI", 10),
-                bg=BG_PANEL,
-                fg=ACCENT_BLUE if step["done"] else TEXT_MUTED,
+                bg=c["BG_PANEL"],
+                fg=c["ACCENT_BLUE"] if step["done"] else c["TEXT_MUTED"],
                 cursor="hand2",
             )
             s_chk.pack(side=tk.LEFT, padx=(0, 8))
@@ -356,71 +428,82 @@ class TodoApp:
                 s_row,
                 text=step["text"],
                 font=s_font,
-                bg=BG_PANEL,
-                fg=TEXT_MUTED if step["done"] else TEXT_PRIMARY,
+                bg=c["BG_PANEL"],
+                fg=c["TEXT_MUTED"] if step["done"] else c["TEXT_PRIMARY"],
                 anchor="w",
             ).pack(side=tk.LEFT, fill=tk.X, expand=True)
 
         # Add Step Input
-        add_step_row = tk.Frame(steps_frame, bg=BG_PANEL)
+        add_step_row = tk.Frame(steps_frame, bg=c["BG_PANEL"])
         add_step_row.pack(fill=tk.X, pady=(6, 0))
-        tk.Label(add_step_row, text="+", font=("Segoe UI", 11), bg=BG_PANEL, fg=ACCENT_BLUE).pack(side=tk.LEFT, padx=(0, 8))
+        tk.Label(add_step_row, text="+", font=("Segoe UI", 11), bg=c["BG_PANEL"], fg=c["ACCENT_BLUE"]).pack(side=tk.LEFT, padx=(0, 8))
 
         step_entry = tk.Entry(
-            add_step_row, font=("Segoe UI", 9), bg=BG_PANEL, fg=TEXT_PRIMARY, bd=0, relief=tk.FLAT
+            add_step_row,
+            font=("Segoe UI", 9),
+            bg=c["BG_PANEL"],
+            fg=c["TEXT_MUTED"],
+            insertbackground=c["ACCENT_BLUE"],
+            bd=0,
+            relief=tk.FLAT,
         )
         step_entry.insert(0, "Add step")
-        step_entry.config(fg=TEXT_MUTED)
         step_entry.pack(side=tk.LEFT, fill=tk.X, expand=True)
-        step_entry.bind("<FocusIn>", lambda e: (step_entry.delete(0, tk.END), step_entry.config(fg=TEXT_PRIMARY)) if step_entry.get() == "Add step" else None)
+        step_entry.bind(
+            "<FocusIn>",
+            lambda e: (step_entry.delete(0, tk.END), step_entry.config(fg=c["TEXT_PRIMARY"]))
+            if step_entry.get() == "Add step"
+            else None,
+        )
         step_entry.bind("<Return>", lambda e: self._add_step(task, step_entry.get()))
 
-        tk.Frame(self.details, bg=BORDER_COLOR, height=1).pack(fill=tk.X, padx=18, pady=10)
+        tk.Frame(self.details, bg=c["BORDER_COLOR"], height=1).pack(fill=tk.X, padx=18, pady=10)
 
         # Action Rows
         self._detail_action(
             "☀",
             "Added to My Day" if task["my_day"] else "Add to My Day",
-            ACCENT_BLUE if task["my_day"] else TEXT_PRIMARY,
+            c["ACCENT_BLUE"] if task["my_day"] else c["TEXT_PRIMARY"],
             lambda: self._toggle_my_day(task),
         )
         self._detail_action(
             "🔔",
             f"Remind me: {task['remind']}" if task["remind"] else "Remind me",
-            ACCENT_BLUE if task["remind"] else TEXT_PRIMARY,
+            c["ACCENT_BLUE"] if task["remind"] else c["TEXT_PRIMARY"],
             lambda: self._set_field(task, "remind", "Reminder (e.g., Tomorrow at 9:00 AM)"),
         )
         self._detail_action(
             "📅",
             f"Due: {task['due']}" if task["due"] else "Add due date",
-            ACCENT_BLUE if task["due"] else TEXT_PRIMARY,
+            c["ACCENT_BLUE"] if task["due"] else c["TEXT_PRIMARY"],
             lambda: self._set_field(task, "due", "Due date (e.g., Due today, Friday)"),
         )
         self._detail_action(
             "🔁",
             f"Repeat: {task['repeat']}",
-            TEXT_PRIMARY,
+            c["TEXT_PRIMARY"],
             lambda: self._cycle_repeat(task),
         )
 
-        tk.Frame(self.details, bg=BORDER_COLOR, height=1).pack(fill=tk.X, padx=18, pady=10)
+        tk.Frame(self.details, bg=c["BORDER_COLOR"], height=1).pack(fill=tk.X, padx=18, pady=10)
 
         # Notes Section
         tk.Label(
-            self.details, text="📝  Add note", font=("Segoe UI", 9, "bold"), bg=BG_PANEL, fg=TEXT_MUTED, anchor="w"
+            self.details, text="📝  Add note", font=("Segoe UI", 9, "bold"), bg=c["BG_PANEL"], fg=c["TEXT_MUTED"], anchor="w"
         ).pack(fill=tk.X, padx=18, pady=(0, 4))
 
         note_box = tk.Text(
             self.details,
             font=("Segoe UI", 9),
-            bg=BG_MAIN,
-            fg=TEXT_PRIMARY,
+            bg=c["BG_INPUT"],
+            fg=c["TEXT_PRIMARY"],
+            insertbackground=c["ACCENT_BLUE"],
             height=5,
             bd=0,
             wrap=tk.WORD,
             padx=8,
             pady=6,
-            highlightbackground=BORDER_COLOR,
+            highlightbackground=c["BORDER_COLOR"],
             highlightthickness=1,
         )
         note_box.insert("1.0", task["note"])
@@ -428,22 +511,23 @@ class TodoApp:
         note_box.bind("<KeyRelease>", lambda e: self._save_note(task, note_box.get("1.0", tk.END).strip()))
 
         # Bottom Footer
-        footer = tk.Frame(self.details, bg=BG_PANEL, highlightbackground=BORDER_COLOR, highlightthickness=1)
+        footer = tk.Frame(self.details, bg=c["BG_PANEL"], highlightbackground=c["BORDER_COLOR"], highlightthickness=1)
         footer.pack(side=tk.BOTTOM, fill=tk.X)
 
-        tk.Label(footer, text=task["created"], font=("Segoe UI", 9), bg=BG_PANEL, fg=TEXT_MUTED, padx=16, pady=10).pack(
+        tk.Label(footer, text=task["created"], font=("Segoe UI", 9), bg=c["BG_PANEL"], fg=c["TEXT_MUTED"], padx=16, pady=10).pack(
             side=tk.LEFT
         )
-        del_btn = tk.Label(footer, text="🗑", font=("Segoe UI", 12), bg=BG_PANEL, fg=TEXT_MUTED, cursor="hand2", padx=16)
+        del_btn = tk.Label(footer, text="🗑", font=("Segoe UI", 12), bg=c["BG_PANEL"], fg=c["TEXT_MUTED"], cursor="hand2", padx=16)
         del_btn.pack(side=tk.RIGHT)
         del_btn.bind("<Button-1>", lambda e: self.delete_task(task))
-        del_btn.bind("<Enter>", lambda e: del_btn.config(fg=DANGER_RED))
-        del_btn.bind("<Leave>", lambda e: del_btn.config(fg=TEXT_MUTED))
+        del_btn.bind("<Enter>", lambda e: del_btn.config(fg=c["DANGER_RED"]))
+        del_btn.bind("<Leave>", lambda e: del_btn.config(fg=c["TEXT_MUTED"]))
 
     def _detail_action(self, icon, text, fg_color, command):
-        row = tk.Frame(self.details, bg=BG_PANEL, cursor="hand2")
+        c = self.c
+        row = tk.Frame(self.details, bg=c["BG_PANEL"], cursor="hand2")
         row.pack(fill=tk.X, padx=18, pady=5)
-        lbl = tk.Label(row, text=f"{icon}   {text}", font=("Segoe UI", 9), bg=BG_PANEL, fg=fg_color, anchor="w")
+        lbl = tk.Label(row, text=f"{icon}   {text}", font=("Segoe UI", 9), bg=c["BG_PANEL"], fg=fg_color, anchor="w")
         lbl.pack(fill=tk.X)
         row.bind("<Button-1>", lambda e: command())
         lbl.bind("<Button-1>", lambda e: command())
@@ -488,6 +572,7 @@ class TodoApp:
         self._render_details_panel()
 
     def _render_tasks(self):
+        c = self.c
         for w in self.task_container.winfo_children():
             w.destroy()
 
@@ -497,7 +582,7 @@ class TodoApp:
 
         if not visible:
             tk.Label(
-                self.task_container, text="No tasks here yet.", font=("Segoe UI", 10), bg=BG_MAIN, fg=TEXT_MUTED, pady=30
+                self.task_container, text="No tasks here yet.", font=("Segoe UI", 10), bg=c["BG_MAIN"], fg=c["TEXT_MUTED"], pady=30
             ).pack()
             return
 
@@ -510,8 +595,8 @@ class TodoApp:
                 self.task_container,
                 text=f"{arrow}  Completed ({len(completed_tasks)})",
                 font=("Segoe UI", 10, "bold"),
-                bg=BG_MAIN,
-                fg=TEXT_MUTED,
+                bg=c["BG_MAIN"],
+                fg=c["TEXT_MUTED"],
                 anchor="w",
                 cursor="hand2",
                 pady=10,
@@ -524,9 +609,10 @@ class TodoApp:
                     self._create_task_card(task)
 
     def _create_task_card(self, task):
+        c = self.c
         is_selected = self.selected_task is task
-        bg = BG_SELECTED_CARD if is_selected else BG_CARD
-        border = ACCENT_BLUE if is_selected else BORDER_COLOR
+        bg = c["BG_SELECTED_CARD"] if is_selected else c["BG_CARD"]
+        border = c["ACCENT_BLUE"] if is_selected else c["BORDER_COLOR"]
 
         card = tk.Frame(self.task_container, bg=bg, highlightbackground=border, highlightthickness=1, cursor="hand2")
         card.pack(fill=tk.X, pady=3)
@@ -537,7 +623,7 @@ class TodoApp:
             text="✔" if task["done"] else "○",
             font=("Segoe UI", 13, "bold" if task["done"] else "normal"),
             bg=bg,
-            fg=ACCENT_BLUE if task["done"] else TEXT_MUTED,
+            fg=c["ACCENT_BLUE"] if task["done"] else c["TEXT_MUTED"],
             padx=12,
             pady=10,
         )
@@ -554,7 +640,7 @@ class TodoApp:
             text=task["text"],
             font=t_font,
             bg=bg,
-            fg=TEXT_MUTED if task["done"] else TEXT_PRIMARY,
+            fg=c["TEXT_MUTED"] if task["done"] else c["TEXT_PRIMARY"],
             anchor="w",
         )
         t_lbl.pack(fill=tk.X)
@@ -571,7 +657,7 @@ class TodoApp:
             text="  •  ".join(meta_parts),
             font=("Segoe UI", 8),
             bg=bg,
-            fg=TEXT_MUTED,
+            fg=c["TEXT_MUTED"],
             anchor="w",
         )
         sub_lbl.pack(fill=tk.X)
@@ -582,7 +668,7 @@ class TodoApp:
             text="★" if task["important"] else "☆",
             font=("Segoe UI", 14),
             bg=bg,
-            fg=STAR_GOLD if task["important"] else TEXT_MUTED,
+            fg=c["STAR_GOLD"] if task["important"] else c["TEXT_MUTED"],
             padx=14,
         )
         star.pack(side=tk.RIGHT)
@@ -598,13 +684,13 @@ class TodoApp:
     def _clear_placeholder(self, event):
         if self.task_entry.get() == self.placeholder:
             self.task_entry.delete(0, tk.END)
-            self.task_entry.config(fg=TEXT_PRIMARY)
+            self.task_entry.config(fg=self.c["TEXT_PRIMARY"])
 
     def _restore_placeholder(self, event):
         if not self.task_entry.get().strip():
             self.task_entry.delete(0, tk.END)
             self.task_entry.insert(0, self.placeholder)
-            self.task_entry.config(fg=TEXT_MUTED)
+            self.task_entry.config(fg=self.c["TEXT_MUTED"])
 
     def add_task(self):
         text = self.task_entry.get().strip()
@@ -705,4 +791,4 @@ class TodoApp:
 if __name__ == "__main__":
     root = tk.Tk()
     app = TodoApp(root)
-    root.mainloop() 
+    root.mainloop()
