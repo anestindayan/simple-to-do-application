@@ -10,14 +10,16 @@ THEMES = {
         "BG_MAIN": "#131314",
         "BG_PANEL": "#1E1F20",
         "BG_CARD": "#282A2C",
+        "BG_CARD_HOVER": "#333538",
         "BG_INPUT": "#282A2C",
         "BG_ACTIVE": "#004A77",
+        "BG_HOVER": "#2B2D30",
         "BG_SELECTED_CARD": "#233044",
         "BORDER_COLOR": "#3C4043",
         "ACCENT_BLUE": "#8AB4F8",
         "BTN_BG": "#8AB4F8",
         "BTN_FG": "#062E6F",
-        "BTN_ACTIVE": "#AECBFA",
+        "BTN_HOVER": "#AECBFA",
         "STAR_GOLD": "#FDD663",
         "TEXT_PRIMARY": "#E3E3E3",
         "TEXT_MUTED": "#9AA0A6",
@@ -30,14 +32,16 @@ THEMES = {
         "BG_MAIN": "#FAF9F8",
         "BG_PANEL": "#FFFFFF",
         "BG_CARD": "#FFFFFF",
+        "BG_CARD_HOVER": "#F5F5F5",
         "BG_INPUT": "#FFFFFF",
         "BG_ACTIVE": "#E5E9F2",
+        "BG_HOVER": "#E8E8E8",
         "BG_SELECTED_CARD": "#F0F5FC",
         "BORDER_COLOR": "#E5E5E5",
         "ACCENT_BLUE": "#2564CF",
         "BTN_BG": "#2564CF",
         "BTN_FG": "#FFFFFF",
-        "BTN_ACTIVE": "#1E4FA3",
+        "BTN_HOVER": "#1E4FA3",
         "STAR_GOLD": "#F2B705",
         "TEXT_PRIMARY": "#292827",
         "TEXT_MUTED": "#605E5C",
@@ -50,7 +54,7 @@ THEMES = {
 class TodoApp:
     def __init__(self, root):
         self.root = root
-        self.root.title("To Do")
+        self.root.title("To Do- version 1.0 by@dayan")
         self.root.geometry("1180x700")
         self.root.minsize(960, 580)
 
@@ -81,6 +85,20 @@ class TodoApp:
         for widget in self.root.winfo_children():
             widget.destroy()
         self._build_ui()
+
+    # --- Hover Helper ---
+    def _bind_hover(self, widgets, normal_bg, hover_bg):
+        def on_enter(e):
+            for w in widgets:
+                w.config(bg=hover_bg)
+
+        def on_leave(e):
+            for w in widgets:
+                w.config(bg=normal_bg)
+
+        for w in widgets:
+            w.bind("<Enter>", on_enter)
+            w.bind("<Leave>", on_leave)
 
     # ==========================================================
     # 1. TOP BAR
@@ -136,6 +154,7 @@ class TodoApp:
             command=self.toggle_theme,
         )
         toggle_btn.pack(side=tk.RIGHT, padx=16)
+        self._bind_hover([toggle_btn], c["BG_CARD"], c["BG_CARD_HOVER"])
 
     # ==========================================================
     # 2. THREE-PANE BODY
@@ -191,6 +210,7 @@ class TodoApp:
         )
         new_list_btn.pack(side=tk.BOTTOM, fill=tk.X)
         new_list_btn.bind("<Button-1>", lambda e: self.add_custom_list())
+        self._bind_hover([new_list_btn], c["BG_SIDEBAR"], c["BG_HOVER"])
 
     def _render_sidebar(self):
         for frame in (self.smart_nav_frame, self.custom_nav_frame):
@@ -248,6 +268,9 @@ class TodoApp:
         for w in (row, bar, lbl, cnt):
             w.bind("<Button-1>", lambda e, v=name: self.switch_view(v))
 
+        if not is_active:
+            self._bind_hover([row, bar, lbl, cnt], bg, c["BG_HOVER"])
+
     # --- CENTER MAIN AREA ---
     def _build_center_area(self):
         c = self.c
@@ -294,6 +317,7 @@ class TodoApp:
         )
         sort_btn.pack(side=tk.RIGHT, anchor="n", pady=6)
         sort_btn.bind("<Button-1>", lambda e: self.toggle_sort())
+        self._bind_hover([sort_btn], c["BG_MAIN"], c["BG_HOVER"])
 
         # Add Task Card
         input_card = tk.Frame(self.center, bg=c["BG_INPUT"], highlightbackground=c["BORDER_COLOR"], highlightthickness=1)
@@ -323,7 +347,7 @@ class TodoApp:
             font=("Segoe UI", 9, "bold"),
             bg=c["BTN_BG"],
             fg=c["BTN_FG"],
-            activebackground=c["BTN_ACTIVE"],
+            activebackground=c["BTN_HOVER"],
             activeforeground=c["BTN_FG"],
             bd=0,
             padx=14,
@@ -332,6 +356,7 @@ class TodoApp:
             command=self.add_task,
         )
         add_btn.pack(side=tk.RIGHT, padx=10, pady=6)
+        self._bind_hover([add_btn], c["BTN_BG"], c["BTN_HOVER"])
 
         # Scrollable Task List
         list_wrap = tk.Frame(self.center, bg=c["BG_MAIN"])
@@ -517,20 +542,21 @@ class TodoApp:
         tk.Label(footer, text=task["created"], font=("Segoe UI", 9), bg=c["BG_PANEL"], fg=c["TEXT_MUTED"], padx=16, pady=10).pack(
             side=tk.LEFT
         )
-        del_btn = tk.Label(footer, text="🗑", font=("Segoe UI", 12), bg=c["BG_PANEL"], fg=c["TEXT_MUTED"], cursor="hand2", padx=16)
+        del_btn = tk.Label(footer, text="🗑", font=("Segoe UI", 12), bg=c["BG_PANEL"], fg=c["TEXT_MUTED"], cursor="hand2", padx=16, pady=6)
         del_btn.pack(side=tk.RIGHT)
         del_btn.bind("<Button-1>", lambda e: self.delete_task(task))
-        del_btn.bind("<Enter>", lambda e: del_btn.config(fg=c["DANGER_RED"]))
-        del_btn.bind("<Leave>", lambda e: del_btn.config(fg=c["TEXT_MUTED"]))
+        del_btn.bind("<Enter>", lambda e: del_btn.config(fg=c["DANGER_RED"], bg=c["BG_HOVER"]))
+        del_btn.bind("<Leave>", lambda e: del_btn.config(fg=c["TEXT_MUTED"], bg=c["BG_PANEL"]))
 
     def _detail_action(self, icon, text, fg_color, command):
         c = self.c
         row = tk.Frame(self.details, bg=c["BG_PANEL"], cursor="hand2")
-        row.pack(fill=tk.X, padx=18, pady=5)
-        lbl = tk.Label(row, text=f"{icon}   {text}", font=("Segoe UI", 9), bg=c["BG_PANEL"], fg=fg_color, anchor="w")
+        row.pack(fill=tk.X, padx=12, pady=2)
+        lbl = tk.Label(row, text=f"{icon}   {text}", font=("Segoe UI", 9), bg=c["BG_PANEL"], fg=fg_color, anchor="w", padx=6, pady=5)
         lbl.pack(fill=tk.X)
         row.bind("<Button-1>", lambda e: command())
         lbl.bind("<Button-1>", lambda e: command())
+        self._bind_hover([row, lbl], c["BG_PANEL"], c["BG_HOVER"])
 
     # ==========================================================
     # 3. TASK RENDERING & LOGIC
@@ -600,9 +626,11 @@ class TodoApp:
                 anchor="w",
                 cursor="hand2",
                 pady=10,
+                padx=4,
             )
             comp_header.pack(fill=tk.X, pady=(10, 2))
             comp_header.bind("<Button-1>", lambda e: self._toggle_completed_section())
+            self._bind_hover([comp_header], c["BG_MAIN"], c["BG_HOVER"])
 
             if self.show_completed:
                 for task in completed_tasks:
@@ -677,6 +705,9 @@ class TodoApp:
         # Click card to select
         for w in (card, text_wrap, t_lbl, sub_lbl):
             w.bind("<Button-1>", lambda e, t=task: self.select_task(t))
+
+        if not is_selected:
+            self._bind_hover([card, chk, text_wrap, t_lbl, sub_lbl, star], bg, c["BG_CARD_HOVER"])
 
     # ==========================================================
     # 4. ACTIONS & EVENT HANDLERS
